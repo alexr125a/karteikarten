@@ -4,11 +4,20 @@ Web-App, mit der Schüler mit Karteikarten lernen. Die Karten erstellt eine Lehr
 
 App öffnen: https://alexr125a.github.io/karteikarten/
 
-**Lehrkraft** (Seite „So erstellst du Karteikarten“): Auftrag kopieren, mit dem Hefteintrag an Claude geben, Datei prüfen und an die Klasse weitergeben.
+**Lehrkraft** (Seite „So erstellst du Karteikarten“): Auftrag kopieren, mit dem Hefteintrag an Claude geben, Karten prüfen und als Link oder Datei an die Klasse weitergeben.
 
-**Schüler:** Datei in die App laden und lernen.
+**Schüler:** Link öffnen oder Datei in die App laden und lernen.
 
 Zum Ausprobieren liegt `beispiel.txt` bei.
+
+## Funktionen
+
+- Lernen mit fünf Fächern: umdrehen, tippen oder wischen, letzte Antwort zurücknehmen
+- Quiz mit vier Antworten
+- Testtermin: jede Karte kommt vorher noch einmal dran
+- Tagesübersicht und Lernserie über alle Stapel
+- Stapel als Link oder Datei weitergeben (die Karten stecken im Link selbst, es gibt keinen Server)
+- Sicherung mit Lernstand speichern und laden
 
 ## Dateiformat
 
