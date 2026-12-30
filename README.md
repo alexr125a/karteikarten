@@ -1,10 +1,12 @@
 # Karteikarten
 
-Web-App für Schüler: Hefteintrag von Claude zusammenfassen lassen, Datei hochladen, mit Karteikarten lernen.
+Web-App, mit der Schüler mit Karteikarten lernen. Die Karten erstellt eine Lehrkraft mit Claude aus einem Hefteintrag.
 
-1. In der App den Auftrag kopieren.
-2. Auftrag und Hefteintrag (Foto oder Text) an Claude geben.
-3. Die Textdatei in die App laden, Karten kurz prüfen, lernen.
+App öffnen: https://alexr125a.github.io/karteikarten/
+
+**Lehrkraft** (Seite „So erstellst du Karteikarten“): Auftrag kopieren, mit dem Hefteintrag an Claude geben, Datei prüfen und an die Klasse weitergeben.
+
+**Schüler:** Datei in die App laden und lernen.
 
 Zum Ausprobieren liegt `beispiel.txt` bei.
 

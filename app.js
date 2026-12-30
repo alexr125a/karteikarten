@@ -16,8 +16,8 @@ const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const newCard = c => ({ id: newId(), q: c.q, a: c.a, topic: c.topic || '', box: 1, due: 0 });
 
 /* ---------- 2. Datei lesen ---------- */
-// Diesen Auftrag kopieren die Schüler zu Claude. Das Format darin versteht parseCards().
-const PROMPT = `Ich gebe dir einen Hefteintrag (Foto oder Text). Fasse ihn zusammen und mache daraus Karteikarten zum Lernen.
+// Diesen Auftrag kopiert die Lehrkraft zu Claude. Das Format darin versteht parseCards().
+const PROMPT = `Ich gebe dir einen Hefteintrag (Foto oder Text). Fasse ihn zusammen und mache daraus Karteikarten, mit denen meine Schüler lernen können.
 
 Erstelle eine Textdatei namens karteikarten.txt in genau diesem Format:
 
@@ -253,21 +253,21 @@ function viewHome() {
         h('span', { class: dueCards(d).length ? 'due' : 'mute' }, nextText(d)))))));
 }
 
-/* Neuer Stapel: Auftrag kopieren → Claude → Datei laden */
+/* Neuer Stapel: Schüler laden die Datei, die sie von der Lehrkraft bekommen haben */
 function viewNew() {
   const err = h('p', { class: 'err', role: 'alert', hidden: true });
   const fail = msg => { err.textContent = msg; err.hidden = false; err.scrollIntoView({ block: 'nearest' }); };
   const use = (text, name) => {
     const r = parseCards(text, name);
     if (r.cards.length) { draft = r; location.hash = '#/pruefen'; }
-    else fail('Darin habe ich keine Karten gefunden. Kopiere den Auftrag aus Schritt 1 zu Claude und lade die Datei, die du dann bekommst.');
+    else fail('Darin habe ich keine Karten gefunden. Prüfe, ob es die richtige Datei ist, oder frag deine Lehrkraft.');
   };
   const readFile = async f => {
     if (!f) return;
     err.hidden = true;
     if (/\.(pdf|docx?|odt|pages|rtf|pptx?|png|jpe?g|heic|webp|zip)$/i.test(f.name) || /^image\//.test(f.type))
-      return fail('Diese Datei kann die App nicht lesen. Gib sie zusammen mit dem Auftrag aus Schritt 1 an Claude. Du bekommst dann eine Textdatei (.txt), die hier passt.');
-    if (f.size > 2e6) return fail('Die Datei ist größer als 2 MB. Teile den Hefteintrag in mehrere Dateien auf.');
+      return fail('Diese Datei kann die App nicht lesen. Du brauchst die Textdatei (.txt) mit den Karteikarten von deiner Lehrkraft.');
+    if (f.size > 2e6) return fail('Die Datei ist größer als 2 MB. Karteikarten-Dateien sind normalerweise viel kleiner. Prüfe, ob es die richtige ist.');
     try {
       const buf = await f.arrayBuffer();
       let text = new TextDecoder().decode(buf);
@@ -283,25 +283,35 @@ function viewNew() {
   drop.ondragleave = () => drop.classList.remove('over');
   drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); readFile(e.dataTransfer.files[0]); };
 
+  const paste = h('textarea', { rows: 6, placeholder: 'F: Frage\nA: Antwort', 'aria-label': 'Text mit Karteikarten' });
+
+  show(
+    h('h1', null, decks.length ? 'Neuer Stapel' : 'Lerne mit deinen Karteikarten'),
+    h('p', null, 'Lade die Datei, die du von deiner Lehrkraft bekommen hast. Die App macht daraus Karteikarten.'),
+    drop, err,
+    h('details', null, h('summary', null, 'Text einfügen statt Datei laden'), paste,
+      h('div', { class: 'acts' }, btn('Karten erstellen', () => { err.hidden = true; use(paste.value, ''); }))),
+    h('div', { class: 'acts' }, link('Mit einem Beispiel ausprobieren', () => use(EXAMPLE, ''))),
+    h('p', { class: 'mute', style: 'margin-top:40px' }, 'Du bist Lehrkraft? ', h('a', { href: '#/lehrkraft' }, 'So erstellst du Karteikarten')));
+}
+
+/* Für Lehrkräfte: Hefteintrag → Claude → Datei → Klasse */
+function viewTeacher() {
   const prompt = h('textarea', { value: PROMPT, readOnly: true, rows: 12, 'aria-label': 'Auftrag für Claude' });
   const more = h('details', null, h('summary', null, 'Auftrag ansehen'), prompt);
   const copy = btn('Auftrag kopieren', async () => {
     try { await navigator.clipboard.writeText(PROMPT); toast('Auftrag kopiert'); }
     catch { more.open = true; prompt.focus(); prompt.select(); toast('Der Text ist markiert. Bitte von Hand kopieren.'); }
   });
-  const paste = h('textarea', { rows: 6, placeholder: 'F: Frage\nA: Antwort', 'aria-label': 'Text mit Karteikarten' });
-
+  const step = (title, text, ...more) => h('li', null, h('div', null, h('h2', null, title), h('p', null, text), ...more));
   show(
-    h('h1', null, decks.length ? 'Neuer Stapel' : 'Aus deinem Hefteintrag werden Karteikarten'),
+    h('h1', null, 'Karteikarten für deine Klasse erstellen'),
     h('ol', { class: 'steps' },
-      h('li', null, h('div', null, h('h2', null, 'Auftrag kopieren'),
-        h('p', null, 'Der Auftrag sagt Claude, wie die Karten aussehen sollen.'), copy, more)),
-      h('li', null, h('div', null, h('h2', null, 'Hefteintrag an Claude geben'),
-        h('p', null, 'Füge den Auftrag bei Claude ein und hänge ein Foto oder den Text deines Hefteintrags an. Speichere die Datei, die du zurückbekommst.'))),
-      h('li', null, h('div', null, h('h2', null, 'Datei hier laden'), drop, err,
-        h('details', null, h('summary', null, 'Text einfügen statt Datei laden'), paste,
-          h('div', { class: 'acts' }, btn('Karten erstellen', () => { err.hidden = true; use(paste.value, ''); })))))),
-    h('div', { class: 'acts' }, link('Mit einem Beispiel ausprobieren', () => use(EXAMPLE, ''))));
+      step('Auftrag kopieren', 'Der Auftrag sagt Claude, wie die Karten aussehen sollen.', copy, more),
+      step('Hefteintrag an Claude geben', 'Füge den Auftrag bei Claude ein und hänge ein Foto oder den Text des Hefteintrags an. Achte darauf, dass keine Schülernamen zu sehen sind. Speichere die Datei, die du zurückbekommst.'),
+      step('Karten prüfen', 'Lade die Datei hier in die App und lies die Karten durch. Nach dem Speichern kannst du sie im Stapel ändern und mit „Als Datei speichern“ wieder herunterladen.',
+        h('a', { class: 'btn', href: '#/neu' }, 'Datei laden')),
+      step('Datei weitergeben', 'Gib die Datei an deine Klasse, zum Beispiel über eure Lernplattform. Die Schüler laden sie in der App und können loslernen.')));
 }
 
 /* Vorschau: Karten prüfen und ändern, bevor sie gespeichert werden */
@@ -473,6 +483,7 @@ function route() {
   const [, view, id] = location.hash.split('/');
   const deck = decks.find(d => d.id === id);
   if (view === 'neu') viewNew();
+  else if (view === 'lehrkraft') viewTeacher();
   else if (view === 'pruefen' && draft) viewPreview(draft);
   else if (view === 'stapel' && deck) viewDeck(deck);
   else if (view === 'lernen' && deck) viewStudy(deck);
